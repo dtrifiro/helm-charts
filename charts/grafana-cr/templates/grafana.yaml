@@ -7,6 +7,9 @@ metadata:
     app: grafana
   {{- include "grafana-cr.labels" . | nindent 4 }}
 spec:
+  {{- if .Values.version }}
+  version: {{ .Values.version | quote }}
+  {{- end }}
   route:
     spec:
       port:
@@ -42,6 +45,14 @@ spec:
               claimName: {{ include "grafana-cr.fullname" . }}-pvc
           {{- end }}
           containers:
+            {{- if .Values.imagePullPolicy }}
+            # Override the operator's hardcoded imagePullPolicy (IfNotPresent)
+            # so floating tags (e.g. version: "13.0") are re-resolved on every
+            # pod start. Strategic merge matches the generated grafana
+            # container by name; the operator fills in the rest.
+            - name: grafana
+              imagePullPolicy: {{ .Values.imagePullPolicy }}
+            {{- end }}
             - image: 'quay.io/openshift/origin-oauth-proxy:4.21'
               name: grafana-proxy
               args:
